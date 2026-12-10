@@ -3,7 +3,12 @@
  * 实时播放与离线导出共用同一套结构。
  */
 
-import type { Track } from '../types';
+export interface TrackLike {
+  volume: number;
+  pan: number;
+  muted: boolean;
+  solo: boolean;
+}
 
 export interface MasterChain {
   master: GainNode;
@@ -93,11 +98,11 @@ export function createTrackBus(
   return { input, volume, pan, send };
 }
 
-export function trackAudible(track: Track, anySolo: boolean): boolean {
+export function trackAudible(track: TrackLike, anySolo: boolean): boolean {
   return !track.muted && (!anySolo || track.solo);
 }
 
-export function updateTrackBus(bus: TrackBus, track: Track, anySolo: boolean): void {
+export function updateTrackBus(bus: TrackBus, track: TrackLike, anySolo: boolean): void {
   const audible = trackAudible(track, anySolo);
   const target = audible ? Math.max(0, Math.min(1.3, track.volume)) : 0;
   bus.volume.gain.setTargetAtTime(target, 0, 0.01);

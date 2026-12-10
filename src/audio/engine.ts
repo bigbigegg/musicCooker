@@ -4,8 +4,10 @@
  * 避免旧音符继续发声或循环接缝处出现双击。
  */
 
-import { beatsPerBar, INSTRUMENTS, projectBeats, type InstrumentId, type Project } from '../types';
+import { beatsPerBar, INSTRUMENTS, totalBeats, type InstrumentId, type Project } from '../types';
 import { flattenNotes, type FlatNote } from '../lib/project';
+import { adjustAudioPlan, audioSignature, connectAudioPlan, planAudioClip } from './audio-schedule';
+import { decodeAsset } from './assets';
 import {
   createMasterChain,
   createSession,
@@ -46,6 +48,8 @@ export class PlaybackEngine {
   private project: Project | null = null;
   private notes: FlatNote[] = [];
   private noteSignature = '';
+  private audioSources: AudioBufferSourceNode[] = [];
+  private audioSignatureValue = '';
   private bps = 1.5;
   private timer: number | null = null;
   private playing = false;
@@ -115,16 +119,19 @@ export class PlaybackEngine {
 
   /** 项目变化：更新音符、音轨参数；结构变化时从当前位置无缝重启调度。 */
   setProject(project: Project): void {
-    const previousSignature = this.noteSignature;
+    const previousNote = this.noteSignature;
+    const previousAudio = this.audioSignatureValue;
     this.project = project;
     this.bps = project.bpm / 60;
     this.notes = flattenNotes(project);
     this.noteSignature = this.noteSignatureOf(project);
+    this.audioSignatureValue = audioSignature(project);
+
     if (!this.playing) {
       if (this.session) this.updateBusParams();
       return;
     }
-    if (this.noteSignature !== previousSignature) {
+    if (this.noteSignature !== previousNote || this.audioSignatureValue !== previousAudio) {
       this.restartAt(this.getPosition());
     } else {
       this.updateBusParams();
@@ -133,14 +140,24 @@ export class PlaybackEngine {
 
   private updateBusParams(): void {
     if (!this.project) return;
-    const anySolo = this.project.tracks.some((track) => track.solo);
-    for (const track of this.project.tracks) {
+    const allTracks = [...this.project.tracks, ...(this.project.audioTracks ?? [])];
+    const anySolo = allTracks.some((track) => track.solo);
+    for (const track of allTracks) {
       const bus = this.buses.get(track.id);
       if (bus) updateTrackBus(bus, track, anySolo);
     }
   }
 
   private destroySession(): void {
+    for (const source of this.audioSources) {
+      try {
+        source.stop();
+        source.disconnect();
+      } catch {
+        /* 已停止 */
+      }
+    }
+    this.audioSources = [];
     if (!this.session || !this.ctx) return;
     const session = this.session;
     this.session = null;
@@ -172,6 +189,16 @@ export class PlaybackEngine {
         }),
       );
     }
+    for (const track of this.project.audioTracks ?? []) {
+      this.buses.set(
+        track.id,
+        createTrackBus(this.ctx, session, {
+          volume: track.volume,
+          pan: track.pan,
+          reverb: 0,
+        }),
+      );
+    }
     this.updateBusParams();
   }
 
@@ -186,7 +213,7 @@ export class PlaybackEngine {
     const ctx = this.ensureContext();
     if (!this.project) return;
     const project = this.project;
-    const end = projectBeats(project);
+    const end = totalBeats(project);
     this.bps = project.bpm / 60;
     this.notes = flattenNotes(project);
     this.noteSignature = this.noteSignatureOf(project);
@@ -212,6 +239,7 @@ export class PlaybackEngine {
     this.clearTimer();
     this.timer = window.setInterval(() => this.tick(), 25);
     this.tick();
+    this.scheduleAudio(startAt);
   }
 
   private restartAt(position: number): void {
@@ -242,7 +270,7 @@ export class PlaybackEngine {
 
   seek(beat: number): void {
     if (!this.project) return;
-    const end = projectBeats(this.project);
+    const end = totalBeats(this.project);
     const target = clamp(beat, 0, end);
     this.pausedPosition = target;
     if (this.playing) this.start(target);
@@ -294,7 +322,7 @@ export class PlaybackEngine {
     if (!this.playing || !this.ctx || !this.project || !this.kit) return;
     const now = this.ctx.currentTime;
     const horizon = now + LOOKAHEAD_SECONDS;
-    const end = projectBeats(this.project);
+    const end = totalBeats(this.project);
     const bpb = beatsPerBar(this.project.timeSignature);
     let guard = 0;
 
@@ -338,6 +366,45 @@ export class PlaybackEngine {
       } else if (this.cursorBeat > end) {
         this.finish();
         return;
+      }
+    }
+  }
+
+  private scheduleAudio(startBeat: number): void {
+    if (!this.ctx || !this.project) return;
+    const ctx = this.ctx;
+    const session = this.session;
+    const startedAt = this.startedAt;
+    const bpm = this.project.bpm;
+
+    for (const track of this.project.audioTracks ?? []) {
+      const bus = this.buses.get(track.id);
+      if (!bus) continue;
+      for (const clip of track.clips) {
+        const base = planAudioClip(clip, bpm, startBeat);
+        if (!base) continue;
+        void decodeAsset(ctx, clip.assetId)
+          .then((buffer) => {
+            if (!this.playing || this.session !== session || this.ctx !== ctx) return;
+            const target = startedAt + base.when;
+            const now = ctx.currentTime + 0.02;
+            const startAt = Math.max(target, now);
+            const plan = adjustAudioPlan(base, startAt - target);
+            if (!plan) return;
+            const source = connectAudioPlan(ctx, bus.input, buffer, plan, startAt);
+            this.audioSources.push(source);
+            source.onended = () => {
+              this.audioSources = this.audioSources.filter((item) => item !== source);
+              try {
+                source.disconnect();
+              } catch {
+                /* 已断开 */
+              }
+            };
+          })
+          .catch(() => {
+            /* 资产缺失：静音跳过 */
+          });
       }
     }
   }
