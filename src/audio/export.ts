@@ -114,11 +114,16 @@ export async function renderProjectToBuffer(
   await Promise.all(
     (project.audioTracks ?? []).flatMap((track) =>
       track.clips.map(async (clip) => {
+        if (!trackAudible(track, anySolo)) return;
         const bus = buses.get(track.id);
         const plan = planAudioClip(clip, project.bpm, 0);
         if (!bus || !plan) return;
-        const buffer = await decodeAsset(offline, clip.assetId);
-        connectAudioPlan(offline, bus.input, buffer, plan, plan.when);
+        try {
+          const buffer = await decodeAsset(offline, clip.assetId);
+          connectAudioPlan(offline, bus.input, buffer, plan, plan.when);
+        } catch (error) {
+          console.warn(`[export] 跳过缺失音频资产 ${clip.assetId}`, error);
+        }
       }),
     ),
   );
