@@ -1,0 +1,38 @@
+docs/superpowers/specs/2026-12-10-musiccooker-acestep-design.md
+  s_d74986898b7205::t_340cfd338abbfc 136
+  s_d74986898b7205::t_9dbe653c564429 448
+  s_d74986898b7205::t_fe936f704149d0 1-122,124-135,137-197,199-284,286-361,363-369,371-447,449-456,459-588
+  s_d74986898b7205::t_ebbb2136fb59de 198
+  s_d74986898b7205::t_6e6d620336132d 123
+  s_d74986898b7205::t_d38f369917c416 285
+  s_d74986898b7205::t_0249e927bc9d4e 370
+  s_d74986898b7205::t_73365061be4088 457-458
+  s_d74986898b7205::t_cf8f065845eec3 362
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bcf8d97fc45d66a9b71bf49b4ba571b18da27a50",
+  "prompts": {},
+  "sessions": {
+    "s_d74986898b7205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f53bf0d-fc59-4eb7-b144-622d28bbfbb0",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0249e927bc9d4e": 8,
+    "t_340cfd338abbfc": 8,
+    "t_6e6d620336132d": 8,
+    "t_73365061be4088": 8,
+    "t_9dbe653c564429": 8,
+    "t_cf8f065845eec3": 8,
+    "t_d38f369917c416": 8,
+    "t_ebbb2136fb59de": 8,
+    "t_fe936f704149d0": 8
+  }
+}
