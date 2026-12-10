@@ -1,0 +1,53 @@
+src/lib/project.ts
+  s_d74986898b7205::t_91613f32f020c8 205-208,211,215
+  s_d74986898b7205::t_8a0679565ab703 78
+  s_d74986898b7205::t_cbbde4e71cb449 27,36
+  s_d74986898b7205::t_254894f2d01354 4,14
+src/ai/apply.ts
+  s_d74986898b7205::t_ca3615c0ccac17 383,392
+src/types.ts
+  s_d74986898b7205::t_06d1c0365918ff 309-313
+  s_d74986898b7205::t_efd1569234e49c 207-241
+  s_d74986898b7205::t_2448c7cd1d51b2 272,283
+tests/audio-model.test.ts
+  s_d74986898b7205::t_d4937bdedfcb02 1-93
+src/state/library.ts
+  s_d74986898b7205::t_3223c0f5f77d19 81
+src/lib/audio-project.ts
+  s_d74986898b7205::t_97eb2db06ebd56 1-168
+src/state/persistence.ts
+  s_d74986898b7205::t_3d7f16c9a5ef08 26
+  s_d74986898b7205::t_280e2304cbd545 91-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ec30aaac7371a64ffdafa6ed79e69dc9073f4838",
+  "prompts": {},
+  "sessions": {
+    "s_d74986898b7205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f53bf0d-fc59-4eb7-b144-622d28bbfbb0",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_06d1c0365918ff": 9,
+    "t_2448c7cd1d51b2": 9,
+    "t_254894f2d01354": 9,
+    "t_280e2304cbd545": 9,
+    "t_3223c0f5f77d19": 9,
+    "t_36748493d74232": 9,
+    "t_3d7f16c9a5ef08": 9,
+    "t_8a0679565ab703": 9,
+    "t_91613f32f020c8": 9,
+    "t_97eb2db06ebd56": 9,
+    "t_ca3615c0ccac17": 9,
+    "t_cbbde4e71cb449": 9,
+    "t_d4937bdedfcb02": 9,
+    "t_efd1569234e49c": 9
+  }
+}
