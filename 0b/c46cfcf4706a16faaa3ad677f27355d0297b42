@@ -1,0 +1,78 @@
+tests/audio-schedule.test.ts
+  s_d74986898b7205::t_fb32a686fc0de2 49,51-72
+  s_d74986898b7205::t_f548909c0233c1 151
+.gitignore
+  s_d74986898b7205::t_a1cd9789486d1c 11
+src/components/TopBar.tsx
+  s_d74986898b7205::t_0fa35e8ea8aea5 102-104
+tests/library.test.ts
+  s_d74986898b7205::t_fd046cd5d09226 53-57,62
+src/components/AudioClipView.tsx
+  s_d74986898b7205::t_e75d0a1894530a 63
+  s_d74986898b7205::t_47005df1fbb843 107
+  s_d74986898b7205::t_cd52f60cfeb033 26
+  s_d74986898b7205::t_a14225b0581ad6 95
+  s_d74986898b7205::t_cdae013276b9a8 115
+  s_d74986898b7205::t_395c87d8f4313e 20
+  s_d74986898b7205::t_1fa6804e030ed2 43
+src/audio/export.ts
+  s_d74986898b7205::t_338f1848dfba76 137-141
+  s_d74986898b7205::t_c985eb8b8b8b98 61
+  s_d74986898b7205::t_2371f72a335354 126-128
+src/audio/audio-schedule.ts
+  s_d74986898b7205::t_4485d19f017a3e 116
+  s_d74986898b7205::t_bd78226bda6a84 14-15
+  s_d74986898b7205::t_4301b871f6000c 36,38,44-46,56
+  s_d74986898b7205::t_cf49fe3f2cfdf2 84-87,94
+  s_d74986898b7205::t_3ceee5c84fae73 149
+src/state/store.ts
+  s_d74986898b7205::t_208d9a2df0bb6a 228-233
+src/components/useAudioPeaks.ts
+  s_d74986898b7205::t_cf3a7feefd0d43 7-10,12-15,21,24,29,32,39
+  s_d74986898b7205::t_8dfc7eb1cf2740 40
+server/index.mjs
+  s_d74986898b7205::t_72fe0536f5a292 265-267,269-270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0bc46cfcf4706a16faaa3ad677f27355d0297b42",
+  "prompts": {},
+  "sessions": {
+    "s_d74986898b7205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f53bf0d-fc59-4eb7-b144-622d28bbfbb0",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0fa35e8ea8aea5": 74,
+    "t_1fa6804e030ed2": 74,
+    "t_208d9a2df0bb6a": 74,
+    "t_2371f72a335354": 74,
+    "t_28125a68913c79": 74,
+    "t_338f1848dfba76": 74,
+    "t_395c87d8f4313e": 74,
+    "t_4301b871f6000c": 74,
+    "t_4485d19f017a3e": 74,
+    "t_47005df1fbb843": 74,
+    "t_52e19f2e72b4b8": 74,
+    "t_6258b465c18966": 74,
+    "t_72fe0536f5a292": 74,
+    "t_a14225b0581ad6": 74,
+    "t_a1cd9789486d1c": 74,
+    "t_bbdd8a53670c45": 74,
+    "t_bd78226bda6a84": 74,
+    "t_c985eb8b8b8b98": 74,
+    "t_cd52f60cfeb033": 74,
+    "t_cdae013276b9a8": 74,
+    "t_cf3a7feefd0d43": 74,
+    "t_cf49fe3f2cfdf2": 74,
+    "t_e75d0a1894530a": 74,
+    "t_fb32a686fc0de2": 74,
+    "t_fd046cd5d09226": 74
+  }
+}
