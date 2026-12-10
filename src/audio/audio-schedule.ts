@@ -1,0 +1,125 @@
+import type { AudioClip, Project } from '../types';
+
+export interface AudioClipPlan {
+  clip: AudioClip;
+  /** 相对 session 起点的秒数。 */
+  when: number;
+  /** 源音频裁剪起点（秒）。 */
+  offset: number;
+  /** 播放的源音频时长（秒）。 */
+  duration: number;
+  playbackRate: number;
+  /** 本次播放的输出时长（秒）。 */
+  outputSeconds: number;
+  fadeIn: number;
+  fadeOut: number;
+  gain: number;
+}
+
+export function planAudioClip(
+  clip: AudioClip,
+  projectBpm: number,
+  startBeat: number,
+): AudioClipPlan | null {
+  const playbackRate = projectBpm / clip.sourceBpm;
+  if (!Number.isFinite(playbackRate) || playbackRate <= 0) return null;
+
+  const outputSeconds = (clip.lengthBeats * 60) / projectBpm;
+  const sourceSeconds = Math.min(
+    (clip.lengthBeats * 60) / clip.sourceBpm,
+    clip.sourceDuration - clip.offsetSeconds,
+  );
+  if (outputSeconds <= 0 || sourceSeconds <= 0) return null;
+
+  const elapsedBeats = Math.max(0, startBeat - clip.startBeat);
+  const elapsedOutput = Math.min(outputSeconds, (elapsedBeats * 60) / projectBpm);
+  const elapsedSource = elapsedOutput * playbackRate;
+  const remainingSource = sourceSeconds - elapsedSource;
+  if (remainingSource <= 0.01) return null;
+
+  const when = Math.max(0, ((clip.startBeat - startBeat) * 60) / projectBpm);
+  const outputRemaining = outputSeconds - elapsedOutput;
+  const fadeIn = Math.max(0, Math.min(clip.fadeIn, outputRemaining));
+  const fadeOut = Math.max(0, Math.min(clip.fadeOut, outputRemaining - fadeIn));
+
+  return {
+    clip,
+    when,
+    offset: clip.offsetSeconds + elapsedSource,
+    duration: remainingSource,
+    playbackRate,
+    outputSeconds: outputRemaining,
+    fadeIn,
+    fadeOut,
+    gain: 10 ** (clip.gainDb / 20),
+  };
+}
+
+export function adjustAudioPlan(plan: AudioClipPlan, lateSeconds: number): AudioClipPlan | null {
+  if (lateSeconds <= 0) return plan;
+  if (lateSeconds >= plan.outputSeconds) return null;
+  const lateSource = lateSeconds * plan.playbackRate;
+  const duration = plan.duration - lateSource;
+  if (duration <= 0.01) return null;
+  const outputSeconds = plan.outputSeconds - lateSeconds;
+  return {
+    ...plan,
+    when: 0,
+    offset: plan.offset + lateSource,
+    duration,
+    outputSeconds,
+    fadeIn: Math.max(0, plan.fadeIn - lateSeconds),
+    fadeOut: Math.min(plan.fadeOut, outputSeconds),
+  };
+}
+
+export function connectAudioPlan(
+  ctx: BaseAudioContext,
+  destination: AudioNode,
+  buffer: AudioBuffer,
+  plan: AudioClipPlan,
+  startAt: number,
+): AudioBufferSourceNode {
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = plan.playbackRate;
+
+  const gain = ctx.createGain();
+  const output = plan.outputSeconds;
+  const fadeIn = Math.min(plan.fadeIn, output);
+  const fadeOut = Math.min(plan.fadeOut, output - fadeIn);
+
+  gain.gain.setValueAtTime(fadeIn > 0 ? 0 : plan.gain, startAt);
+  if (fadeIn > 0) gain.gain.linearRampToValueAtTime(plan.gain, startAt + fadeIn);
+  if (fadeOut > 0) {
+    gain.gain.setValueAtTime(plan.gain, startAt + output - fadeOut);
+    gain.gain.linearRampToValueAtTime(0, startAt + output);
+  }
+
+  source.connect(gain).connect(destination);
+  source.start(startAt, plan.offset, plan.duration);
+  source.stop(startAt + output);
+  return source;
+}
+
+export function audioSignature(project: Project): string {
+  return (project.audioTracks ?? [])
+    .map((track) => {
+      const clips = track.clips
+        .map((clip) =>
+          [
+            clip.assetId,
+            clip.startBeat,
+            clip.lengthBeats,
+            clip.offsetSeconds,
+            clip.sourceBpm,
+            clip.gainDb,
+            clip.fadeIn,
+            clip.fadeOut,
+          ].join(':'),
+        )
+        .join(',');
+      return `${track.id}=${clips}`;
+    })
+    .join('|');
+}
