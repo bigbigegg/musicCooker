@@ -4,11 +4,12 @@ import { computePeaks, decodeAsset, getSharedAudioContext } from '../audio/asset
 const cache = new Map<string, Float32Array>();
 
 export function useAudioPeaks(assetId: string, buckets = 600): Float32Array | null {
-  const [peaks, setPeaks] = useState<Float32Array | null>(() => cache.get(assetId) ?? null);
+  const cacheKey = `${assetId}:${buckets}`;
+  const [peaks, setPeaks] = useState<Float32Array | null>(() => cache.get(cacheKey) ?? null);
 
   useEffect(() => {
     let cancelled = false;
-    const cached = cache.get(assetId);
+    const cached = cache.get(cacheKey);
     if (cached) {
       setPeaks(cached);
       return;
@@ -17,7 +18,7 @@ export function useAudioPeaks(assetId: string, buckets = 600): Float32Array | nu
     void decodeAsset(getSharedAudioContext(), assetId)
       .then((buffer) => {
         const next = computePeaks(buffer, buckets);
-        cache.set(assetId, next);
+        cache.set(cacheKey, next);
         if (!cancelled) setPeaks(next);
       })
       .catch(() => {
