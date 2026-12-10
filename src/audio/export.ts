@@ -2,6 +2,8 @@
 
 import type { Project } from '../types';
 import { beatsPerBar, INSTRUMENTS, totalBeats } from '../types';
+import { connectAudioPlan, planAudioClip } from './audio-schedule';
+import { decodeAsset } from './assets';
 import { createMasterChain, createSession, createTrackBus, trackAudible } from './graph';
 import { createVoiceKit, playVoice } from './voices';
 
@@ -49,7 +51,14 @@ export function encodeWav(buffer: AudioBuffer): ArrayBuffer {
   return arrayBuffer;
 }
 
-export async function renderProjectToBuffer(project: Project, sampleRate = 44100): Promise<AudioBuffer> {
+export function exportSampleRate(project: Project): number {
+  return (project.audioTracks ?? []).some((track) => track.clips.length > 0) ? 48000 : 44100;
+}
+
+export async function renderProjectToBuffer(
+  project: Project,
+  sampleRate = exportSampleRate(project),
+): Promise<AudioBuffer> {
   const bpb = beatsPerBar(project.timeSignature);
   const secondsPerBeat = 60 / project.bpm;
   const beats = Math.max(totalBeats(project), bpb * 1);
@@ -59,7 +68,8 @@ export async function renderProjectToBuffer(project: Project, sampleRate = 44100
   const masterChain = createMasterChain(offline, offline.destination);
   const session = createSession(offline, masterChain.master);
   const kit = createVoiceKit(offline);
-  const anySolo = project.tracks.some((track) => track.solo);
+  const allTracks = [...project.tracks, ...(project.audioTracks ?? [])];
+  const anySolo = allTracks.some((track) => track.solo);
   const buses = new Map<string, ReturnType<typeof createTrackBus>>();
 
   for (const track of project.tracks) {
@@ -68,6 +78,15 @@ export async function renderProjectToBuffer(project: Project, sampleRate = 44100
       volume: trackAudible(track, anySolo) ? track.volume : 0,
       pan: track.pan,
       reverb: meta.reverb,
+    });
+    buses.set(track.id, bus);
+  }
+
+  for (const track of project.audioTracks ?? []) {
+    const bus = createTrackBus(offline, session, {
+      volume: trackAudible(track, anySolo) ? track.volume : 0,
+      pan: track.pan,
+      reverb: 0,
     });
     buses.set(track.id, bus);
   }
@@ -91,6 +110,18 @@ export async function renderProjectToBuffer(project: Project, sampleRate = 44100
       }
     }
   }
+
+  await Promise.all(
+    (project.audioTracks ?? []).flatMap((track) =>
+      track.clips.map(async (clip) => {
+        const bus = buses.get(track.id);
+        const plan = planAudioClip(clip, project.bpm, 0);
+        if (!bus || !plan) return;
+        const buffer = await decodeAsset(offline, clip.assetId);
+        connectAudioPlan(offline, bus.input, buffer, plan, plan.when);
+      }),
+    ),
+  );
 
   return offline.startRendering();
 }
