@@ -1,0 +1,25 @@
+tests/waveform-slice.test.ts
+  s_d74986898b7205::t_327af6fbb2b8c9 28-33
+  s_d74986898b7205::t_9763b2cb3a762c 51
+src/audio/waveform.ts
+  s_d74986898b7205::t_f126a672a908ad 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "296b419e7ec68e13e9fc71df5389a3f2fba20bc0",
+  "prompts": {},
+  "sessions": {
+    "s_d74986898b7205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f53bf0d-fc59-4eb7-b144-622d28bbfbb0",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_327af6fbb2b8c9": 74
+  }
+}
