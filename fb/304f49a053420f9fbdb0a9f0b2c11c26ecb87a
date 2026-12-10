@@ -1,0 +1,24 @@
+src/audio/export.ts
+  s_d74986898b7205::t_c0a5666f4364fc 117,121-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fb304f49a053420f9fbdb0a9f0b2c11c26ecb87a",
+  "prompts": {},
+  "sessions": {
+    "s_d74986898b7205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f53bf0d-fc59-4eb7-b144-622d28bbfbb0",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_6e100ccc5982d2": 59,
+    "t_b12e9b5762f52c": 64,
+    "t_c0a5666f4364fc": 64
+  }
+}
