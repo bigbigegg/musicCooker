@@ -13,6 +13,16 @@ export function audioClipEndBeat(clip: AudioClip): number {
   return clip.startBeat + clip.lengthBeats;
 }
 
+export function audioClipLimits(
+  clip: AudioClip,
+  projectBpm: number,
+): { maxOffset: number; maxFade: number } {
+  return {
+    maxOffset: Math.max(0, clip.sourceDuration - 0.05),
+    maxFade: Math.max(0, (clip.lengthBeats * 60) / projectBpm),
+  };
+}
+
 export function sanitizeAudioClip(
   raw: Partial<AudioClip> | null | undefined,
   fallbackBpm: number,

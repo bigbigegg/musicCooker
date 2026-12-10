@@ -9,6 +9,7 @@ import TopBar from './components/TopBar';
 import Arrangement from './components/Arrangement';
 import AIPanel from './components/AIPanel';
 import PianoRoll from './components/PianoRoll';
+import AudioInspector from './components/AudioInspector';
 import SettingsModal from './components/SettingsModal';
 import LibraryModal from './components/LibraryModal';
 import Toasts from './components/Toasts';
@@ -171,6 +172,7 @@ export default function App() {
         <div className="editor-column">
           <Arrangement />
           {ui.showPianoRoll && <PianoRoll />}
+          {ui.audioInspectorClipId && <AudioInspector />}
         </div>
         {ui.aiOpen && <AIPanel />}
       </main>
