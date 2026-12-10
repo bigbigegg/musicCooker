@@ -95,6 +95,7 @@ export default function App() {
 
       if (event.defaultPrevented) return;
       if (event.key === 'Escape' && typing) return;
+      if (typing && (event.metaKey || event.ctrlKey) && /^[zy]$/i.test(event.key)) return;
 
       if (event.key === 'Escape') {
         if (store.state.ui.libraryOpen) {

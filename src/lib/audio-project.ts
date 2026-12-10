@@ -149,17 +149,35 @@ export function updateAudioTrack(
   });
 }
 
+export function clampAudioFades(project: Project): Project {
+  let changed = false;
+  const audioTracks = (project.audioTracks ?? []).map((track) => ({
+    ...track,
+    clips: track.clips.map((clip) => {
+      const maxFade = Math.max(0, (clip.lengthBeats * 60) / project.bpm);
+      const fadeIn = Math.min(clip.fadeIn, maxFade);
+      const fadeOut = Math.min(clip.fadeOut, maxFade);
+      if (fadeIn === clip.fadeIn && fadeOut === clip.fadeOut) return clip;
+      changed = true;
+      return { ...clip, fadeIn, fadeOut };
+    }),
+  }));
+  return changed ? touch(project, { audioTracks }) : project;
+}
+
 export function updateAudioClip(
   project: Project,
   clipId: string,
   patch: Partial<AudioClip>,
 ): Project {
-  return touch(project, {
-    audioTracks: (project.audioTracks ?? []).map((track) => ({
-      ...track,
-      clips: track.clips.map((clip) => (clip.id === clipId ? { ...clip, ...patch } : clip)),
-    })),
-  });
+  return clampAudioFades(
+    touch(project, {
+      audioTracks: (project.audioTracks ?? []).map((track) => ({
+        ...track,
+        clips: track.clips.map((clip) => (clip.id === clipId ? { ...clip, ...patch } : clip)),
+      })),
+    }),
+  );
 }
 
 export function removeAudioTrack(project: Project, trackId: string): Project {

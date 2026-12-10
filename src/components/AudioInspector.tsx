@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { store, useStore } from '../state/store';
 import { locateAnyClip } from '../lib/edits';
 import {
@@ -22,20 +23,31 @@ function NumberInput({
   step: number;
   onChange: (value: number) => void;
 }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const clampValue = (next: number) => Math.min(max, Math.max(min, next));
   return (
     <label>
       {label}
       <input
         type="number"
-        value={value}
+        value={draft ?? String(value)}
         min={min}
         max={max}
         step={step}
-        onFocus={() => store.beginHistory()}
-        onBlur={() => store.endHistory()}
+        onFocus={() => {
+          store.beginHistory();
+          setDraft(String(value));
+        }}
+        onBlur={() => {
+          setDraft(null);
+          store.endHistory();
+        }}
         onChange={(event) => {
-          const next = Number(event.target.value);
-          if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, next)));
+          const raw = event.target.value;
+          setDraft(raw);
+          if (raw.trim() === '' || raw === '-' || raw === '.' || raw === '-.') return;
+          const next = Number(raw);
+          if (Number.isFinite(next)) onChange(clampValue(next));
         }}
       />
     </label>

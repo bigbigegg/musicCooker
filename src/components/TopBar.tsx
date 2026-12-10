@@ -3,7 +3,7 @@ import { projectBeats } from '../types';
 import { store, useStore } from '../state/store';
 import { playbackEngine } from '../audio/engine';
 import { withProject } from '../lib/edits';
-import { addAudioTrack } from '../lib/audio-project';
+import { addAudioTrack, clampAudioFades } from '../lib/audio-project';
 import { barsForAudio, buildImportedAudioTrack, uploadAudioFile } from '../lib/audio-import';
 import { formatPosition } from '../lib/format';
 import { createDemoProject } from '../lib/styles';
@@ -77,7 +77,7 @@ export default function TopBar({ isPlaying, onTogglePlay }: Props) {
   }, [menuOpen]);
 
   const setBpm = (bpm: number) => {
-    store.setProject(withProject(project, { bpm }), { history: false });
+    store.setProject(clampAudioFades(withProject(project, { bpm })), { history: false });
   };
 
   const toggleLoop = () => {
