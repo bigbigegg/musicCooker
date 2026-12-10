@@ -76,29 +76,27 @@ ACE-Step 生成整曲（text2music）
 
 ## 5. 数据模型与迁移
 
-### 5.1 轨道联合类型
+### 5.1 轨道模型（并行数组）
+
+现有 `project.tracks` 继续只放 MIDI 轨；新增 `project.audioTracks` 放音频轨。两条编辑路径互不干扰，AI/编曲/钢琴卷帘/MIDI 导出不需要理解音频轨。
 
 ```ts
-type Track = MidiTrack | AudioTrack;
+interface Project {
+  version: 2;
+  // ...existing fields
+  tracks: Track[];          // MIDI only（现有类型，instrument/clips 不变）
+  audioTracks: AudioTrack[];
+}
 
-interface BaseTrack {
+interface AudioTrack {
   id: string;
+  kind: 'audio';
   name: string;
   color: string;
   volume: number;   // 0..1.3
   pan: number;      // -1..1
   muted: boolean;
   solo: boolean;
-}
-
-interface MidiTrack extends BaseTrack {
-  kind: 'midi';
-  instrument: InstrumentId;
-  clips: MidiClip[]; // 现有 Clip
-}
-
-interface AudioTrack extends BaseTrack {
-  kind: 'audio';
   clips: AudioClip[];
 }
 
@@ -117,12 +115,16 @@ interface AudioClip {
 }
 ```
 
+- `audioTracks` 的音频轨排在 MIDI 轨之后（阶段 1）；后续可加 `order` 字段做混排。
+- `selectedTrackId` / `selectedClipId` 同时搜索两个数组；ID 全局唯一。
+- `totalBeats`、`cloneProject`、`ensureProjectShape` 都要覆盖 `audioTracks`。
+
 ### 5.2 工程版本
 
-- 新工程写 `version: 2`。
-- 读取 v1 时，给每个轨道补 `kind: 'midi'`；`looksLikeProject` 与 `library.ts` 的 `projectLooksValid` 都接受 v1 和 v2，并在载入时迁移到 v2。
+- 新工程写 `version: 2`，并初始化 `audioTracks: []`。
+- 读取 v1 时补 `audioTracks: []`，`tracks` 保持原样；`looksLikeProject` 与 `library.ts` 的 `projectLooksValid` 都接受 v1 和 v2，并在载入时迁移到 v2。
 - 导入 v1 JSON 同样迁移；导入 v2 原样校验。
-- `sanitizeTrack` / `ensureProjectShape` 必须同时处理两种轨道，音频片段不能被「无音符」过滤掉。
+- `sanitizeTrack` 继续处理 MIDI；新增 `sanitizeAudioTrack` / `sanitizeAudioClip`，`ensureProjectShape` 同时处理两个数组。
 
 ### 5.3 BPM 规则
 
