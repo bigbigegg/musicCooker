@@ -380,7 +380,7 @@ export function projectFromArrangement(
   const keyMode = arrangement.keyMode ?? 'major';
   const style = arrangement.style ?? 'custom';
   const base: Project = {
-    version: 1,
+    version: 2,
     id: uid('song'),
     name: arrangement.name || prompt.slice(0, 24) || 'AI 新作品',
     bpm,
@@ -389,6 +389,7 @@ export function projectFromArrangement(
     keyMode,
     bars,
     tracks: [],
+    audioTracks: [],
     chords: [],
     sections: [],
     style,

@@ -78,7 +78,7 @@ function projectLooksValid(value: unknown): value is Project {
   if (!value || typeof value !== 'object') return false;
   const project = value as Partial<Project>;
   return (
-    project.version === 1 &&
+    (project.version === 1 || project.version === 2) &&
     typeof project.id === 'string' &&
     typeof project.name === 'string' &&
     Array.isArray(project.tracks) &&

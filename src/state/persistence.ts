@@ -23,7 +23,7 @@ function looksLikeProject(value: unknown): value is Project {
   if (!value || typeof value !== 'object') return false;
   const project = value as Partial<Project>;
   return (
-    project.version === 1 &&
+    (project.version === 1 || project.version === 2) &&
     isFiniteNumber(project.bpm) &&
     isFiniteNumber(project.bars) &&
     Array.isArray(project.tracks) &&
@@ -88,6 +88,8 @@ export function loadProject(): Project | null {
     if (!looksLikeProject(parsed)) return null;
     const project: Project = {
       ...parsed,
+      version: 2,
+      audioTracks: Array.isArray(parsed.audioTracks) ? parsed.audioTracks : [],
       bpm: Math.max(40, Math.min(220, isFiniteNumber(parsed.bpm) ? parsed.bpm : 90)),
       bars: Math.max(1, Math.min(MAX_BARS, isFiniteNumber(parsed.bars) ? parsed.bars : 16)),
       timeSignature: isValidTimeSignature(parsed.timeSignature) ? parsed.timeSignature : [4, 4],

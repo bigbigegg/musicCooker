@@ -1,6 +1,7 @@
 import {
   beatsPerBar,
   INSTRUMENTS,
+  type AudioTrack,
   type Clip,
   type ChordEvent,
   type InstrumentId,
@@ -10,6 +11,7 @@ import {
   type Track,
 } from '../types';
 import { uid } from './util';
+import { cloneAudioTracks, sanitizeAudioTrack } from './audio-project';
 
 export function barToBeat(bar: number, timeSignature: [number, number]): number {
   return (bar - 1) * beatsPerBar(timeSignature);
@@ -22,7 +24,7 @@ export function beatToBar(beat: number, timeSignature: [number, number]): number
 export function emptyProject(overrides: Partial<Project> = {}): Project {
   const now = Date.now();
   return {
-    version: 1,
+    version: 2,
     id: uid('song'),
     name: '未命名作品',
     bpm: 90,
@@ -31,6 +33,7 @@ export function emptyProject(overrides: Partial<Project> = {}): Project {
     keyMode: 'major',
     bars: 16,
     tracks: [],
+    audioTracks: [],
     chords: [],
     sections: [],
     style: 'custom',
@@ -72,6 +75,7 @@ export function cloneProject(project: Project): Project {
       ...track,
       clips: track.clips.map((clip) => ({ ...clip, notes: clip.notes.map((note) => ({ ...note })) })),
     })),
+    audioTracks: cloneAudioTracks(project.audioTracks ?? []),
     chords: project.chords.map((chord) => ({ ...chord })),
     sections: project.sections.map((section) => ({ ...section })),
   };
@@ -198,11 +202,17 @@ export function ensureProjectShape(project: Project): Project {
     .filter((chord) => chord.length > 0.01)
     .map((chord) => ({ ...chord, length: Math.min(chord.length, bars * bpb - chord.start) }))
     .filter((chord) => chord.length > 0.01);
+  const audioTracks = (project.audioTracks ?? [])
+    .map((track) => sanitizeAudioTrack(track, project.bpm))
+    .filter((track): track is AudioTrack => track !== null);
+
   return {
     ...project,
+    version: 2,
     bars,
     tracks,
     chords,
+    audioTracks,
     updatedAt: typeof project.updatedAt === 'number' ? project.updatedAt : Date.now(),
   };
 }

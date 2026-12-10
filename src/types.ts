@@ -204,6 +204,41 @@ export interface Clip {
   notes: Note[];
 }
 
+export interface AudioClip {
+  id: string;
+  name: string;
+  /** "<namespace>/<relative path>"，由 /api/assets/* 提供。 */
+  assetId: string;
+  /** 时间线位置（拍）。 */
+  startBeat: number;
+  /** 对齐/视觉长度（拍）。 */
+  lengthBeats: number;
+  /** 源音频裁剪起点（秒）。 */
+  offsetSeconds: number;
+  /** 源音频总长（秒）。 */
+  sourceDuration: number;
+  /** 生成/导入时的 BPM。 */
+  sourceBpm: number;
+  /** 片段增益（dB）。 */
+  gainDb: number;
+  /** 淡入（秒）。 */
+  fadeIn: number;
+  /** 淡出（秒）。 */
+  fadeOut: number;
+}
+
+export interface AudioTrack {
+  id: string;
+  kind: 'audio';
+  name: string;
+  color: string;
+  volume: number;
+  pan: number;
+  muted: boolean;
+  solo: boolean;
+  clips: AudioClip[];
+}
+
 export interface Track {
   id: string;
   name: string;
@@ -234,7 +269,7 @@ export interface Section {
 }
 
 export interface Project {
-  version: 1;
+  version: 1 | 2;
   id: string;
   name: string;
   bpm: number;
@@ -245,6 +280,7 @@ export interface Project {
   /** 全曲小节数。 */
   bars: number;
   tracks: Track[];
+  audioTracks: AudioTrack[];
   chords: ChordEvent[];
   sections: Section[];
   style: string;
@@ -269,6 +305,11 @@ export function totalBeats(project: Project): number {
   let max = projectBeats(project);
   for (const track of project.tracks) {
     for (const clip of track.clips) max = Math.max(max, clip.start + clip.length);
+  }
+  for (const track of project.audioTracks ?? []) {
+    for (const clip of track.clips) {
+      max = Math.max(max, clip.startBeat + clip.lengthBeats);
+    }
   }
   for (const chord of project.chords) max = Math.max(max, chord.start + chord.length);
   return max;
