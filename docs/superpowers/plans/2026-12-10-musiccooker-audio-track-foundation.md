@@ -1047,8 +1047,8 @@ describe('audio clip scheduling', () => {
 
   it('clamps fades to the remaining output', () => {
     const plan = planAudioClip(clip({ fadeIn: 2, fadeOut: 2 }), 120, 3);
-    expect(plan?.fadeIn).toBe(1);
-    expect(plan?.fadeOut).toBe(0);
+    expect(plan?.fadeIn).toBe(2);
+    expect(plan?.fadeOut).toBe(0.5);
   });
 
   it('adjusts a plan when the buffer loads late', () => {
