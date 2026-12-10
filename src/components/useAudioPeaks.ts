@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { computePeaks, decodeAsset, getSharedAudioContext } from '../audio/assets';
+import { WAVEFORM_BUCKETS } from '../audio/waveform';
 
 const cache = new Map<string, Float32Array>();
 
-export function useAudioPeaks(assetId: string, buckets = 600): Float32Array | null {
+export function useAudioPeaks(assetId: string, buckets = WAVEFORM_BUCKETS): Float32Array | null {
   const cacheKey = `${assetId}:${buckets}`;
   const [peaks, setPeaks] = useState<Float32Array | null>(() => cache.get(cacheKey) ?? null);
 

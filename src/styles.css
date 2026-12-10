@@ -3380,6 +3380,15 @@ button:disabled {
   letter-spacing: 0.04em;
 }
 
+.audio-track-head .pan-wrap {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--dim);
+  flex: 1;
+  min-width: 0;
+}
+
 .audio-clip .clip-top {
   position: relative;
   z-index: 1;

@@ -5,6 +5,7 @@ import { updateAudioClip } from '../lib/audio-project';
 import { clamp, snapBeat } from '../lib/format';
 import { withAlpha } from '../lib/color';
 import { useAudioPeaks } from './useAudioPeaks';
+import { sliceWaveform, WAVEFORM_BUCKETS } from '../audio/waveform';
 
 interface Props {
   track: AudioTrack;
@@ -86,7 +87,10 @@ export default function AudioClipView({ track, clip, selected, zoom, maxBeats }:
   };
 
   const width = Math.max(18, clip.lengthBeats * zoom);
-  const bars = peaks ?? new Float32Array(100);
+  const lengthSeconds = (clip.lengthBeats * 60) / (clip.sourceBpm > 0 ? clip.sourceBpm : 120);
+  const bars = peaks
+    ? sliceWaveform(peaks, clip.offsetSeconds, lengthSeconds, clip.sourceDuration)
+    : new Float32Array(WAVEFORM_BUCKETS);
 
   return (
     <div
