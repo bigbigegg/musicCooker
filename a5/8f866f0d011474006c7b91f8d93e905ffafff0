@@ -1,0 +1,49 @@
+src/components/Icons.tsx
+  s_d74986898b7205::t_f2c7e74ffeff58 1-338
+src/components/LibraryModal.tsx
+  s_d74986898b7205::t_82252ceacdd867 1-724
+src/components/SettingsModal.tsx
+  s_cd7b92c027b296::t_de957ebb348a74 1-245
+src/components/TopBar.tsx
+  s_d74986898b7205::t_60776281dab72a 1-399
+src/components/TrackHeader.tsx
+  s_cd7b92c027b296::t_24efa921dd366d 1-126
+src/lib/edits.ts
+  s_cd7b92c027b296::t_b0af815dc5bec1 1-167
+src/lib/project.ts
+  s_d74986898b7205::t_68fff3b01ededd 1-244
+src/state/actions.ts
+  s_d74986898b7205::t_9039cc42fcf491 1-39
+src/state/library.ts
+  s_d74986898b7205::t_26887f1970305c 1-534
+src/state/store.ts
+  s_d74986898b7205::t_db421b9d31fa64 1-287
+src/styles.css
+  s_cd7b92c027b296::t_5f7e1b93257de8 1-3369
+tests/library.test.ts
+  s_d74986898b7205::t_eef68cda366fcc 1-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a58f866f0d011474006c7b91f8d93e905ffafff0",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b92c027b296": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7fb23bba-a84c-46fd-8943-cd0d78656d5a",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    },
+    "s_d74986898b7205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f53bf0d-fc59-4eb7-b144-622d28bbfbb0",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    }
+  }
+}
