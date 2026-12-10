@@ -1,0 +1,23 @@
+src/components/useAudioPeaks.ts
+  s_d74986898b7205::t_ca9e5eb8bf5899 7-8,12,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "db5570ec3ceab0c5aa35f3b90aa6ff345ec23612",
+  "prompts": {},
+  "sessions": {
+    "s_d74986898b7205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f53bf0d-fc59-4eb7-b144-622d28bbfbb0",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_256cdf394d142e": 40,
+    "t_ca9e5eb8bf5899": 40
+  }
+}
