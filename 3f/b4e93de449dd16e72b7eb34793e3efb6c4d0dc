@@ -1,0 +1,39 @@
+src/lib/audio-import.ts
+  s_d74986898b7205::t_6ece594902d33f 1-45
+tests/audio-import.test.ts
+  s_d74986898b7205::t_81844e3705b4d2 1-25
+src/components/TopBar.tsx
+  s_d74986898b7205::t_b51fc88eff9a6b 67
+  s_d74986898b7205::t_b8d9409e76796a 446-456
+  s_d74986898b7205::t_83c362985593df 375-383
+  s_d74986898b7205::t_529543182f75d5 6-7
+  s_d74986898b7205::t_05fc65ceaa8f04 130-162
+  s_d74986898b7205::t_8eb772db124f2d 372-374
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3fb4e93de449dd16e72b7eb34793e3efb6c4d0dc",
+  "prompts": {},
+  "sessions": {
+    "s_d74986898b7205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f53bf0d-fc59-4eb7-b144-622d28bbfbb0",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_05fc65ceaa8f04": 74,
+    "t_529543182f75d5": 74,
+    "t_6ece594902d33f": 74,
+    "t_81844e3705b4d2": 74,
+    "t_83c362985593df": 74,
+    "t_b51fc88eff9a6b": 74,
+    "t_b8d9409e76796a": 74,
+    "t_c18b124c17c81d": 74,
+    "t_df223bd1fa263f": 74
+  }
+}
