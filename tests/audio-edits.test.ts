@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyProject } from '../src/lib/project';
+import { createClip, createTrack, emptyProject } from '../src/lib/project';
 import { createAudioClip, createAudioTrack, updateAudioClip } from '../src/lib/audio-project';
 import { locateAnyClip, removeAnyClip } from '../src/lib/edits';
 
@@ -14,7 +14,13 @@ function makeProject() {
   });
   track.clips.push(clip);
   project.audioTracks.push(track);
-  return { project, track, clip };
+
+  const midiTrack = createTrack('piano');
+  const midiClip = createClip(0, 4, [], 'MIDI 片段');
+  midiTrack.clips.push(midiClip);
+  project.tracks.push(midiTrack);
+
+  return { project, track, clip, midiTrack, midiClip };
 }
 
 describe('audio selection and deletion', () => {
@@ -23,6 +29,7 @@ describe('audio selection and deletion', () => {
     const located = locateAnyClip(project, clip.id);
     expect(located?.kind).toBe('audio');
     expect(located?.track.id).toBe(track.id);
+    expect(located?.clip.id).toBe(clip.id);
   });
 
   it('updates audio clip fields', () => {
@@ -37,9 +44,11 @@ describe('audio selection and deletion', () => {
   });
 
   it('removes audio clips without touching MIDI clips', () => {
-    const { project, clip } = makeProject();
+    const { project, clip, midiClip } = makeProject();
     const next = removeAnyClip(project, clip.id);
     expect(locateAnyClip(next, clip.id)).toBeNull();
     expect(next.audioTracks[0].clips).toHaveLength(0);
+    expect(next.tracks[0].clips).toHaveLength(1);
+    expect(next.tracks[0].clips[0].id).toBe(midiClip.id);
   });
 });
