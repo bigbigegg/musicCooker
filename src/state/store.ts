@@ -5,7 +5,7 @@ import type { AISettings } from '../ai/types';
 import { createDemoProject } from '../lib/styles';
 import { libraryStore } from './library';
 import { ensureProjectShape } from '../lib/project';
-import { locateClip } from '../lib/edits';
+import { locateAnyClip } from '../lib/edits';
 
 export interface Toast {
   id: string;
@@ -42,6 +42,7 @@ export interface UiState {
   settings: AISettings;
   selectedTrackId: string | null;
   selectedClipId: string | null;
+  audioInspectorClipId: string | null;
   toasts: Toast[];
   exporting: string | null;
   aiSteps: string | null;
@@ -96,6 +97,7 @@ function initialUi(project: Project): UiState {
     settings: loadAISettings(),
     selectedTrackId: project.tracks[0]?.id ?? null,
     selectedClipId: firstClip?.id ?? null,
+    audioInspectorClipId: null,
     toasts: [],
     exporting: null,
     aiSteps: null,
@@ -133,15 +135,22 @@ export class MusicStore {
   }
 
   private normalizeUi(ui: UiState, project: Project): UiState {
-    let { selectedTrackId, selectedClipId, showPianoRoll } = ui;
-    if (selectedClipId && !locateClip(project, selectedClipId)) selectedClipId = null;
-    if (!selectedTrackId || !project.tracks.some((track) => track.id === selectedTrackId)) {
-      selectedTrackId = selectedClipId
-        ? project.tracks.find((track) => track.clips.some((clip) => clip.id === selectedClipId))?.id ?? null
-        : project.tracks[0]?.id ?? null;
+    let { selectedTrackId, selectedClipId, showPianoRoll, audioInspectorClipId } = ui;
+    const located = selectedClipId ? locateAnyClip(project, selectedClipId) : null;
+    if (selectedClipId && !located) selectedClipId = null;
+
+    const allTracks = [...project.tracks, ...(project.audioTracks ?? [])];
+    if (!selectedTrackId || !allTracks.some((track) => track.id === selectedTrackId)) {
+      selectedTrackId = located?.track.id ?? allTracks[0]?.id ?? null;
     }
-    if (!selectedClipId) showPianoRoll = false;
-    return { ...ui, selectedTrackId, selectedClipId, showPianoRoll };
+    if (!located || located.kind !== 'midi') showPianoRoll = false;
+
+    if (audioInspectorClipId) {
+      const inspected = locateAnyClip(project, audioInspectorClipId);
+      if (!inspected || inspected.kind !== 'audio') audioInspectorClipId = null;
+    }
+
+    return { ...ui, selectedTrackId, selectedClipId, showPianoRoll, audioInspectorClipId };
   }
 
   setProject(project: Project, options: { history?: boolean; ui?: Partial<UiState> } = {}): void {
@@ -217,6 +226,19 @@ export class MusicStore {
 
   openClip(trackId: string, clipId: string): void {
     this.setUi({ selectedTrackId: trackId, selectedClipId: clipId, showPianoRoll: true });
+  }
+
+  openAudioClip(trackId: string, clipId: string): void {
+    this.setUi({
+      selectedTrackId: trackId,
+      selectedClipId: clipId,
+      showPianoRoll: false,
+      audioInspectorClipId: clipId,
+    });
+  }
+
+  closeAudioInspector(): void {
+    this.setUi({ audioInspectorClipId: null });
   }
 
   closePianoRoll(): void {

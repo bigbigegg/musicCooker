@@ -1,5 +1,6 @@
-import type { Clip, Note, Project, Track } from '../types';
+import type { AudioClip, AudioTrack, Clip, Note, Project, Track } from '../types';
 import { beatsPerBar } from '../types';
+import { findAudioClip, removeAudioClip } from './audio-project';
 import { parseChord } from './theory';
 import { uid } from './util';
 import { createChord } from './project';
@@ -164,4 +165,24 @@ export function removeClip(project: Project, clipId: string): Project {
       clips: track.clips.filter((clip) => clip.id !== clipId),
     })),
   });
+}
+
+export type LocatedClip =
+  | { kind: 'midi'; track: Track; clip: Clip }
+  | { kind: 'audio'; track: AudioTrack; clip: AudioClip };
+
+export function locateAnyClip(project: Project, clipId: string | null): LocatedClip | null {
+  if (!clipId) return null;
+  for (const track of project.tracks) {
+    const clip = track.clips.find((item) => item.id === clipId);
+    if (clip) return { kind: 'midi', track, clip };
+  }
+  const audio = findAudioClip(project, clipId);
+  return audio ? { kind: 'audio', track: audio.track, clip: audio.clip } : null;
+}
+
+export function removeAnyClip(project: Project, clipId: string): Project {
+  const located = locateAnyClip(project, clipId);
+  if (!located) return project;
+  return located.kind === 'audio' ? removeAudioClip(project, clipId) : removeClip(project, clipId);
 }

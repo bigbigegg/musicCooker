@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { store, useStore, isFirstRun } from './state/store';
 import { playbackEngine } from './audio/engine';
-import { locateClip, removeClip } from './lib/edits';
+import { locateAnyClip, removeAnyClip } from './lib/edits';
 import { projectBeats } from './types';
 import { libraryStore } from './state/library';
 import { archiveCurrentProject, notifyArchiveResult, openLibrary } from './state/actions';
@@ -104,6 +104,10 @@ export default function App() {
           store.setUi({ settingsOpen: false });
           return;
         }
+        if (store.state.ui.audioInspectorClipId) {
+          store.closeAudioInspector();
+          return;
+        }
         if (store.state.ui.showPianoRoll) {
           store.closePianoRoll();
           return;
@@ -146,12 +150,12 @@ export default function App() {
       ) {
         const clipId = store.state.ui.selectedClipId;
         if (!clipId) return;
-        const located = locateClip(store.state.project, clipId);
+        const located = locateAnyClip(store.state.project, clipId);
         if (!located) return;
         event.preventDefault();
-        store.setProject(removeClip(store.state.project, clipId), {
+        store.setProject(removeAnyClip(store.state.project, clipId), {
           history: true,
-          ui: { selectedClipId: null, showPianoRoll: false },
+          ui: { selectedClipId: null, showPianoRoll: false, audioInspectorClipId: null },
         });
         store.toast('片段已删除，可以撤销', 'info');
       }
