@@ -3,6 +3,8 @@ import { projectBeats } from '../types';
 import { store, useStore } from '../state/store';
 import { playbackEngine } from '../audio/engine';
 import { withProject } from '../lib/edits';
+import { addAudioTrack } from '../lib/audio-project';
+import { barsForAudio, buildImportedAudioTrack, uploadAudioFile } from '../lib/audio-import';
 import { formatPosition } from '../lib/format';
 import { createDemoProject } from '../lib/styles';
 import { emptyProject } from '../lib/project';
@@ -62,6 +64,7 @@ export default function TopBar({ isPlaying, onTogglePlay }: Props) {
   const [exporting, setExporting] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const audioFileRef = useRef<HTMLInputElement>(null);
   const beatCount = projectBeats(project);
 
   useEffect(() => {
@@ -121,6 +124,39 @@ export default function TopBar({ isPlaying, onTogglePlay }: Props) {
       store.toast(`已导入《${added.name}》到当前工作区`, 'success');
     } catch (error) {
       store.toast(`导入失败：${(error as Error).message}`, 'error');
+    }
+  };
+
+  const handleAudioImport = async (file: File | null) => {
+    if (!file) return;
+    setMenuOpen(false);
+    try {
+      store.toast('正在导入音频…', 'info');
+      const { assetId, duration } = await uploadAudioFile(file);
+      const { track, clip } = buildImportedAudioTrack(
+        file.name,
+        assetId,
+        duration,
+        store.state.project.bpm,
+      );
+      const withTrack = addAudioTrack(store.state.project, track);
+      const bars = barsForAudio(withTrack, clip);
+      playbackEngine.pause();
+      store.setProject(
+        { ...withTrack, bars },
+        {
+          history: true,
+          ui: {
+            selectedTrackId: track.id,
+            selectedClipId: clip.id,
+            showPianoRoll: false,
+            audioInspectorClipId: clip.id,
+          },
+        },
+      );
+      store.toast(`已导入「${track.name}」`, 'success');
+    } catch (error) {
+      store.toast(`音频导入失败：${(error as Error).message}`, 'error');
     }
   };
 
@@ -336,6 +372,19 @@ export default function TopBar({ isPlaying, onTogglePlay }: Props) {
                 className="dropdown-item"
                 onClick={() => {
                   setMenuOpen(false);
+                  audioFileRef.current?.click();
+                }}
+              >
+                <span className="di-icon">🎵</span>
+                <span>
+                  <b>导入音频</b>
+                  <small>WAV / MP3 / FLAC → 音频轨</small>
+                </span>
+              </button>
+              <button
+                className="dropdown-item"
+                onClick={() => {
+                  setMenuOpen(false);
                   fileRef.current?.click();
                 }}
               >
@@ -392,6 +441,17 @@ export default function TopBar({ isPlaying, onTogglePlay }: Props) {
           const file = event.target.files?.[0] ?? null;
           event.target.value = '';
           void handleImport(file);
+        }}
+      />
+      <input
+        ref={audioFileRef}
+        type="file"
+        accept="audio/*"
+        style={{ display: 'none' }}
+        onChange={(event) => {
+          const file = event.target.files?.[0] ?? null;
+          event.target.value = '';
+          void handleAudioImport(file);
         }}
       />
     </header>
