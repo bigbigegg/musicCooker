@@ -17,12 +17,13 @@ interface Props {
 
 export default function AudioClipView({ track, clip, selected, zoom, maxBeats }: Props) {
   useStore();
-  const peaks = useAudioPeaks(clip.assetId);
+  const { peaks, error } = useAudioPeaks(clip.assetId);
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
     origStart: number;
     origLength: number;
+    maxStart: number;
     mode: 'move' | 'resize';
     moved: boolean;
   } | null>(null);
@@ -39,6 +40,7 @@ export default function AudioClipView({ track, clip, selected, zoom, maxBeats }:
       startX: event.clientX,
       origStart: clip.startBeat,
       origLength: clip.lengthBeats,
+      maxStart: Math.max(0, maxBeats),
       mode,
       moved: false,
     };
@@ -58,11 +60,7 @@ export default function AudioClipView({ track, clip, selected, zoom, maxBeats }:
     const delta = deltaX / zoom;
     const snap = event.altKey ? 0 : 0.25;
     if (drag.mode === 'move') {
-      const startBeat = clamp(
-        snapBeat(drag.origStart + delta, snap),
-        0,
-        Math.max(0, maxBeats - drag.origLength),
-      );
+      const startBeat = clamp(snapBeat(drag.origStart + delta, snap), 0, drag.maxStart);
       store.setProject(updateAudioClip(store.state.project, clip.id, { startBeat }), {
         history: false,
       });
@@ -94,7 +92,7 @@ export default function AudioClipView({ track, clip, selected, zoom, maxBeats }:
 
   return (
     <div
-      className={`clip audio-clip ${selected ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''}`}
+      className={`clip audio-clip ${selected ? 'is-selected' : ''} ${dragging ? 'is-dragging' : ''} ${error ? 'is-missing' : ''}`}
       style={{
         left: clip.startBeat * zoom,
         width,
@@ -106,6 +104,7 @@ export default function AudioClipView({ track, clip, selected, zoom, maxBeats }:
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onLostPointerCapture={onPointerUp}
       onDoubleClick={(event) => {
         event.stopPropagation();
         store.openAudioClip(track.id, clip.id);
@@ -113,7 +112,7 @@ export default function AudioClipView({ track, clip, selected, zoom, maxBeats }:
     >
       <div className="clip-top" style={{ color: track.color }}>
         <span className="clip-name">{clip.name}</span>
-        <span className="clip-notes-count">WAV</span>
+        <span className="clip-notes-count">{error ? '音频丢失' : 'WAV'}</span>
       </div>
       <svg
         className="audio-waveform"

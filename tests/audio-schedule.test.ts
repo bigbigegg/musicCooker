@@ -46,10 +46,30 @@ describe('audio clip scheduling', () => {
     expect(plan?.outputSeconds).toBe(3);
   });
 
-  it('clamps fades to the remaining output', () => {
+  it('continues an in-progress fade when starting mid-clip', () => {
     const plan = planAudioClip(clip({ fadeIn: 2, fadeOut: 2 }), 120, 3);
-    expect(plan?.fadeIn).toBe(2);
-    expect(plan?.fadeOut).toBe(0.5);
+    expect(plan?.startGain).toBeCloseTo(0.75, 5);
+    expect(plan?.fadeIn).toBeCloseTo(0.5, 5);
+    expect(plan?.fadeOut).toBeCloseTo(2, 5);
+  });
+
+  it('starts at full gain when playback begins after the fade-in', () => {
+    const plan = planAudioClip(clip({ fadeIn: 1 }), 120, 4);
+    expect(plan?.startGain).toBe(1);
+    expect(plan?.fadeIn).toBe(0);
+  });
+
+  it('ends output at the audible source window', () => {
+    const plan = planAudioClip(clip({ lengthBeats: 16, offsetSeconds: 9, fadeOut: 2 }), 120, 0);
+    expect(plan?.outputSeconds).toBeCloseTo(1, 5);
+    expect(plan?.fadeOut).toBeCloseTo(1, 5);
+  });
+
+  it('advances the start gain when the buffer loads late inside a fade', () => {
+    const base = planAudioClip(clip({ fadeIn: 2 }), 120, 2)!;
+    const adjusted = adjustAudioPlan(base, 0.5)!;
+    expect(adjusted.startGain).toBeCloseTo(0.75, 5);
+    expect(adjusted.fadeIn).toBeCloseTo(0.5, 5);
   });
 
   it('adjusts a plan when the buffer loads late', () => {

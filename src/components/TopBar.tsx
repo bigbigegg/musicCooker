@@ -99,7 +99,9 @@ export default function TopBar({ isPlaying, onTogglePlay }: Props) {
     setExporting('正在渲染音频…');
     store.toast('正在离线渲染 WAV，大约需要几秒钟…', 'info');
     try {
-      const blob = await renderProjectToWav(store.state.project);
+      const blob = await renderProjectToWav(store.state.project, (message) => {
+        store.toast(message, 'error');
+      });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;

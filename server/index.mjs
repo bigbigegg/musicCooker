@@ -262,8 +262,12 @@ async function readRawBody(req, maxBytes) {
 
 async function handleAssetImport(req, res, url) {
   const rawName = url.searchParams.get('filename') || 'audio.wav';
+  const rawBase = path.basename(rawName);
+  const rawExt = path.extname(rawBase).slice(0, 10);
+  const rawStem = rawBase.slice(0, rawBase.length - path.extname(rawBase).length);
   const fileName =
-    path.basename(rawName).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'audio.wav';
+    `${rawStem.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 70)}${rawExt.replace(/[^a-zA-Z0-9.]/g, '_')}` ||
+    'audio.wav';
   const ext = path.extname(fileName).toLowerCase();
   if (!['.wav', '.mp3', '.flac', '.ogg', '.m4a'].includes(ext)) {
     json(res, 400, { error: '不支持的音频格式' });

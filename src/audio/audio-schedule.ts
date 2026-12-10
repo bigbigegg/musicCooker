@@ -11,6 +11,8 @@ export interface AudioClipPlan {
   playbackRate: number;
   /** 本次播放的输出时长（秒）。 */
   outputSeconds: number;
+  /** 本段开始时的增益（0-1）；在淡入中途 seek/续播时大于 0。 */
+  startGain: number;
   fadeIn: number;
   fadeOut: number;
   gain: number;
@@ -31,15 +33,17 @@ export function planAudioClip(
   );
   if (outputSeconds <= 0 || sourceSeconds <= 0) return null;
 
+  const audibleOutput = Math.min(outputSeconds, sourceSeconds / playbackRate);
   const elapsedBeats = Math.max(0, startBeat - clip.startBeat);
-  const elapsedOutput = Math.min(outputSeconds, (elapsedBeats * 60) / projectBpm);
+  const elapsedOutput = Math.min(audibleOutput, (elapsedBeats * 60) / projectBpm);
   const elapsedSource = elapsedOutput * playbackRate;
   const remainingSource = sourceSeconds - elapsedSource;
   if (remainingSource <= 0.01) return null;
 
   const when = Math.max(0, ((clip.startBeat - startBeat) * 60) / projectBpm);
-  const outputRemaining = outputSeconds - elapsedOutput;
-  const fadeIn = Math.max(0, Math.min(clip.fadeIn, outputRemaining));
+  const outputRemaining = audibleOutput - elapsedOutput;
+  const startGain = clip.fadeIn > 0 ? Math.min(1, elapsedOutput / clip.fadeIn) : 1;
+  const fadeIn = Math.max(0, Math.min(clip.fadeIn - elapsedOutput, outputRemaining));
   const fadeOut = Math.max(0, Math.min(clip.fadeOut, outputRemaining - fadeIn));
 
   return {
@@ -49,6 +53,7 @@ export function planAudioClip(
     duration: remainingSource,
     playbackRate,
     outputSeconds: outputRemaining,
+    startGain,
     fadeIn,
     fadeOut,
     gain: 10 ** (clip.gainDb / 20),
@@ -76,12 +81,17 @@ export function adjustAudioPlan(plan: AudioClipPlan, lateSeconds: number): Audio
   const duration = plan.duration - lateSource;
   if (duration <= 0.01) return null;
   const outputSeconds = plan.outputSeconds - lateSeconds;
+  const startGain =
+    plan.fadeIn > 0
+      ? plan.startGain + (1 - plan.startGain) * Math.min(1, lateSeconds / plan.fadeIn)
+      : 1;
   return {
     ...plan,
     when: 0,
     offset: plan.offset + lateSource,
     duration,
     outputSeconds,
+    startGain,
     fadeIn: Math.max(0, plan.fadeIn - lateSeconds),
     fadeOut: Math.min(plan.fadeOut, outputSeconds),
   };
@@ -103,7 +113,7 @@ export function connectAudioPlan(
   const fadeIn = Math.min(plan.fadeIn, output);
   const fadeOut = Math.min(plan.fadeOut, output - fadeIn);
 
-  gain.gain.setValueAtTime(fadeIn > 0 ? 0 : plan.gain, startAt);
+  gain.gain.setValueAtTime(fadeIn > 0 ? plan.gain * plan.startGain : plan.gain, startAt);
   if (fadeIn > 0) gain.gain.linearRampToValueAtTime(plan.gain, startAt + fadeIn);
   if (fadeOut > 0) {
     gain.gain.setValueAtTime(plan.gain, startAt + output - fadeOut);

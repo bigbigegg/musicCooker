@@ -58,6 +58,7 @@ export function exportSampleRate(project: Project): number {
 export async function renderProjectToBuffer(
   project: Project,
   sampleRate = exportSampleRate(project),
+  onWarning?: (message: string) => void,
 ): Promise<AudioBuffer> {
   const bpb = beatsPerBar(project.timeSignature);
   const secondsPerBeat = 60 / project.bpm;
@@ -122,7 +123,9 @@ export async function renderProjectToBuffer(
           const buffer = await decodeAsset(offline, clip.assetId);
           connectAudioPlan(offline, bus.input, buffer, plan, plan.when);
         } catch (error) {
-          console.warn(`[export] 跳过缺失音频资产 ${clip.assetId}`, error);
+          const message = `导出时跳过缺失音频：${clip.assetId}`;
+          console.warn(`[export] ${message}`, error);
+          onWarning?.(message);
         }
       }),
     ),
@@ -131,7 +134,10 @@ export async function renderProjectToBuffer(
   return offline.startRendering();
 }
 
-export async function renderProjectToWav(project: Project): Promise<Blob> {
-  const buffer = await renderProjectToBuffer(project);
+export async function renderProjectToWav(
+  project: Project,
+  onWarning?: (message: string) => void,
+): Promise<Blob> {
+  const buffer = await renderProjectToBuffer(project, exportSampleRate(project), onWarning);
   return new Blob([encodeWav(buffer)], { type: 'audio/wav' });
 }

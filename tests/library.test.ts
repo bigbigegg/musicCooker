@@ -50,11 +50,16 @@ describe('作品库与工作区', () => {
   });
 
   it('迁移旧版单工程存档', () => {
-    const legacy = emptyProject({ name: '旧版工程', bars: 12 });
+    const legacy = {
+      ...emptyProject({ name: '旧版工程', bars: 12 }),
+      version: 1,
+    };
+    delete (legacy as { audioTracks?: unknown }).audioTracks;
     memory.setItem('musiccooker.project.v1', JSON.stringify(legacy));
     const initial = buildInitialLibraryState();
     expect(initial.isFirstRun).toBe(false);
     expect(initial.state.projects[0].project.name).toBe('旧版工程');
+    expect(initial.state.projects[0].project.audioTracks).toEqual([]);
     expect(initial.state.workspaces[0].name).toBe('我的工作区');
   });
 

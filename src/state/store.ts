@@ -225,7 +225,12 @@ export class MusicStore {
   }
 
   openClip(trackId: string, clipId: string): void {
-    this.setUi({ selectedTrackId: trackId, selectedClipId: clipId, showPianoRoll: true });
+    this.setUi({
+      selectedTrackId: trackId,
+      selectedClipId: clipId,
+      showPianoRoll: true,
+      audioInspectorClipId: null,
+    });
   }
 
   openAudioClip(trackId: string, clipId: string): void {

@@ -8,3 +8,4 @@ dist
 !.env.example
 .env.local
 screenshots/
+data/
