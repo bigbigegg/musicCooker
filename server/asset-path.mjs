@@ -18,3 +18,24 @@ export function resolveAssetPath(root, assetId) {
   if (resolved !== resolvedRoot && !resolved.startsWith(resolvedRoot + path.sep)) return null;
   return resolved;
 }
+
+export const ASSET_PATH_PREFIX = '/api/assets/';
+
+/**
+ * Extract the asset id from a raw request URL without letting URL parsing
+ * normalize `..` segments away. Literal traversal is preserved so that
+ * `resolveAssetPath` can reject it.
+ * @param {string} rawUrl
+ * @returns {{ assetId: string } | { error: 'bad-encoding' } | null}
+ */
+export function parseAssetIdFromRawPath(rawUrl) {
+  if (typeof rawUrl !== 'string') return null;
+  const queryIndex = rawUrl.indexOf('?');
+  const rawPath = queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex);
+  if (!rawPath.startsWith(ASSET_PATH_PREFIX)) return null;
+  try {
+    return { assetId: decodeURIComponent(rawPath.slice(ASSET_PATH_PREFIX.length)) };
+  } catch {
+    return { error: 'bad-encoding' };
+  }
+}

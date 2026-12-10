@@ -19,7 +19,7 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveAssetPath } from './asset-path.mjs';
+import { ASSET_PATH_PREFIX, parseAssetIdFromRawPath, resolveAssetPath } from './asset-path.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -286,9 +286,54 @@ async function handleAssetImport(req, res, url) {
     json(res, 400, { error: '非法文件名' });
     return;
   }
-  await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, body);
+  try {
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, body);
+  } catch {
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    json(res, 500, { error: '保存文件失败' });
+    return;
+  }
   json(res, 200, { assetId, bytes: body.length });
+}
+
+/**
+ * Parse a single `Range` header against a file size.
+ * Supports `bytes=start-end`, `bytes=start-` and suffix `bytes=-count`.
+ * @returns {{ start: number, end: number } | null}
+ */
+function parseByteRange(header, size) {
+  const match = /^bytes=([0-9]*)-([0-9]*)$/.exec(header);
+  if (!match || (!match[1] && !match[2])) return null;
+  let start;
+  let end;
+  if (!match[1]) {
+    const suffix = Number(match[2]);
+    if (!Number.isFinite(suffix) || suffix <= 0) return null;
+    start = Math.max(size - suffix, 0);
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  }
+  if (!Number.isFinite(start) || start > end || start >= size) return null;
+  return { start, end };
+}
+
+function pipeFile(res, filePath, options) {
+  const stream = createReadStream(filePath, options);
+  stream.on('error', () => {
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    json(res, 500, { error: '读取文件失败' });
+  });
+  res.on('close', () => stream.destroy());
+  stream.pipe(res);
 }
 
 async function handleAssetGet(req, res, assetId) {
@@ -311,19 +356,13 @@ async function handleAssetGet(req, res, assetId) {
   const type = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
   const range = req.headers.range;
   if (range) {
-    const match = /^bytes=([0-9]*)-([0-9]*)$/.exec(range);
-    if (!match) {
+    const parsed = parseByteRange(range, info.size);
+    if (!parsed) {
       res.writeHead(416, { 'Content-Range': `bytes */${info.size}` });
       res.end();
       return;
     }
-    const start = match[1] ? Number(match[1]) : 0;
-    const end = match[2] ? Math.min(Number(match[2]), info.size - 1) : info.size - 1;
-    if (start > end || start >= info.size) {
-      res.writeHead(416, { 'Content-Range': `bytes */${info.size}` });
-      res.end();
-      return;
-    }
+    const { start, end } = parsed;
     res.writeHead(206, {
       'Content-Type': type,
       'Content-Length': end - start + 1,
@@ -335,7 +374,7 @@ async function handleAssetGet(req, res, assetId) {
       res.end();
       return;
     }
-    createReadStream(filePath, { start, end }).pipe(res);
+    pipeFile(res, filePath, { start, end });
     return;
   }
   res.writeHead(200, {
@@ -348,7 +387,7 @@ async function handleAssetGet(req, res, assetId) {
     res.end();
     return;
   }
-  createReadStream(filePath).pipe(res);
+  pipeFile(res, filePath);
 }
 
 async function serveStatic(req, res) {
@@ -356,7 +395,13 @@ async function serveStatic(req, res) {
     json(res, 404, { error: '还没有构建前端：请先运行 npm run build，或使用 npm run dev 进行开发' });
     return;
   }
-  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  } catch {
+    json(res, 400, { error: '非法的请求路径编码' });
+    return;
+  }
   const relative = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
   const filePath = path.resolve(dist, relative);
   if (!filePath.startsWith(dist + path.sep) && filePath !== path.join(dist, 'index.html')) {
@@ -384,51 +429,82 @@ async function serveStatic(req, res) {
   }
 }
 
+function getRawPath(rawUrl) {
+  const raw = typeof rawUrl === 'string' && rawUrl ? rawUrl : '/';
+  const queryIndex = raw.indexOf('?');
+  return queryIndex === -1 ? raw : raw.slice(0, queryIndex);
+}
+
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-  if (url.pathname === '/api/health') {
-    json(res, 200, { ok: true, service: 'musiccooker', dist: existsSync(dist), time: new Date().toISOString() });
-    return;
-  }
-  if (url.pathname === '/api/config') {
-    json(res, 200, {
-      hasOpenAIKey: Boolean(process.env.OPENAI_API_KEY),
-      hasAnthropicKey: Boolean(process.env.ANTHROPIC_API_KEY),
-      defaultOpenAIBaseURL: 'https://api.openai.com/v1',
-      defaultAnthropicBaseURL: 'https://api.anthropic.com',
-    });
-    return;
-  }
-  if (url.pathname === '/api/assets/import') {
-    if (req.method !== 'POST') {
-      json(res, 405, { error: '只支持 POST' });
+  try {
+    // Route asset paths from the raw URL so `new URL()` cannot normalize
+    // literal traversal segments away before resolveAssetPath sees them.
+    const rawPath = getRawPath(req.url);
+    let url;
+    try {
+      url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    } catch {
+      json(res, 400, { error: '非法请求地址' });
       return;
     }
-    await handleAssetImport(req, res, url);
-    return;
-  }
-  if (url.pathname.startsWith('/api/assets/')) {
+    if (rawPath === '/api/health') {
+      json(res, 200, { ok: true, service: 'musiccooker', dist: existsSync(dist), time: new Date().toISOString() });
+      return;
+    }
+    if (rawPath === '/api/config') {
+      json(res, 200, {
+        hasOpenAIKey: Boolean(process.env.OPENAI_API_KEY),
+        hasAnthropicKey: Boolean(process.env.ANTHROPIC_API_KEY),
+        defaultOpenAIBaseURL: 'https://api.openai.com/v1',
+        defaultAnthropicBaseURL: 'https://api.anthropic.com',
+      });
+      return;
+    }
+    if (rawPath === '/api/assets/import') {
+      if (req.method !== 'POST') {
+        json(res, 405, { error: '只支持 POST' });
+        return;
+      }
+      await handleAssetImport(req, res, url);
+      return;
+    }
+    if (rawPath.startsWith(ASSET_PATH_PREFIX)) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        json(res, 405, { error: '不支持的方法' });
+        return;
+      }
+      const parsed = parseAssetIdFromRawPath(req.url);
+      if (!parsed) {
+        json(res, 400, { error: '非法请求地址' });
+        return;
+      }
+      if ('error' in parsed) {
+        json(res, 400, { error: '非法的资源路径编码' });
+        return;
+      }
+      await handleAssetGet(req, res, parsed.assetId);
+      return;
+    }
+    if (rawPath === '/api/llm') {
+      if (req.method !== 'POST') {
+        json(res, 405, { error: '只支持 POST' });
+        return;
+      }
+      await handleLLM(req, res);
+      return;
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       json(res, 405, { error: '不支持的方法' });
       return;
     }
-    const assetId = decodeURIComponent(url.pathname.slice('/api/assets/'.length));
-    await handleAssetGet(req, res, assetId);
-    return;
-  }
-  if (url.pathname === '/api/llm') {
-    if (req.method !== 'POST') {
-      json(res, 405, { error: '只支持 POST' });
+    await serveStatic(req, res);
+  } catch {
+    if (res.headersSent) {
+      res.destroy();
       return;
     }
-    await handleLLM(req, res);
-    return;
+    json(res, 500, { error: '服务器内部错误' });
   }
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    json(res, 405, { error: '不支持的方法' });
-    return;
-  }
-  await serveStatic(req, res);
 });
 
 server.listen(port, host, () => {
