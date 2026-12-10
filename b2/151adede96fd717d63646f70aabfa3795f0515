@@ -1,0 +1,30 @@
+src/audio/export.ts
+  s_d74986898b7205::t_7069dc08c012b4 54-61,71-72,85-93,114-124
+  s_d74986898b7205::t_02ddbd49fed96a 5-6
+  s_d74986898b7205::t_3bd1e54256af01 125
+tests/audio-export.test.ts
+  s_d74986898b7205::t_923e8e8fcfa5cf 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b2151adede96fd717d63646f70aabfa3795f0515",
+  "prompts": {},
+  "sessions": {
+    "s_d74986898b7205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f53bf0d-fc59-4eb7-b144-622d28bbfbb0",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_02ddbd49fed96a": 59,
+    "t_357fc1435d7e1a": 54,
+    "t_7069dc08c012b4": 59,
+    "t_923e8e8fcfa5cf": 59,
+    "t_a0b0ba974957b9": 59
+  }
+}
