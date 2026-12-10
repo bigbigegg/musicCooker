@@ -14,14 +14,18 @@
  */
 
 import http from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveAssetPath } from './asset-path.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const dist = path.join(root, 'dist');
+const dataDir = path.resolve(root, process.env.MUSICCOOKER_DATA_DIR || 'data/generated');
+const MAX_AUDIO_BYTES = 200 * 1024 * 1024;
 const port = Number(process.env.MUSICCOOKER_API_PORT || process.env.PORT || 8788);
 const host = '127.0.0.1';
 
@@ -54,6 +58,11 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.map': 'application/json; charset=utf-8',
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.flac': 'audio/flac',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
 };
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -233,6 +242,115 @@ async function handleLLM(req, res) {
   }
 }
 
+async function readRawBody(req, maxBytes) {
+  return await new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error('文件过大'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+async function handleAssetImport(req, res, url) {
+  const rawName = url.searchParams.get('filename') || 'audio.wav';
+  const fileName =
+    path.basename(rawName).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'audio.wav';
+  const ext = path.extname(fileName).toLowerCase();
+  if (!['.wav', '.mp3', '.flac', '.ogg', '.m4a'].includes(ext)) {
+    json(res, 400, { error: '不支持的音频格式' });
+    return;
+  }
+  let body;
+  try {
+    body = await readRawBody(req, MAX_AUDIO_BYTES);
+  } catch (error) {
+    json(res, 413, { error: error.message });
+    return;
+  }
+  if (body.length === 0) {
+    json(res, 400, { error: '空文件' });
+    return;
+  }
+  const assetId = `imports/${randomUUID()}/${fileName}`;
+  const target = resolveAssetPath(dataDir, assetId);
+  if (!target) {
+    json(res, 400, { error: '非法文件名' });
+    return;
+  }
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, body);
+  json(res, 200, { assetId, bytes: body.length });
+}
+
+async function handleAssetGet(req, res, assetId) {
+  const filePath = resolveAssetPath(dataDir, assetId);
+  if (!filePath) {
+    json(res, 403, { error: 'forbidden' });
+    return;
+  }
+  let info;
+  try {
+    info = await stat(filePath);
+  } catch {
+    json(res, 404, { error: 'not found' });
+    return;
+  }
+  if (!info.isFile()) {
+    json(res, 404, { error: 'not found' });
+    return;
+  }
+  const type = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+  const range = req.headers.range;
+  if (range) {
+    const match = /^bytes=([0-9]*)-([0-9]*)$/.exec(range);
+    if (!match) {
+      res.writeHead(416, { 'Content-Range': `bytes */${info.size}` });
+      res.end();
+      return;
+    }
+    const start = match[1] ? Number(match[1]) : 0;
+    const end = match[2] ? Math.min(Number(match[2]), info.size - 1) : info.size - 1;
+    if (start > end || start >= info.size) {
+      res.writeHead(416, { 'Content-Range': `bytes */${info.size}` });
+      res.end();
+      return;
+    }
+    res.writeHead(206, {
+      'Content-Type': type,
+      'Content-Length': end - start + 1,
+      'Content-Range': `bytes ${start}-${end}/${info.size}`,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'no-store',
+    });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    createReadStream(filePath, { start, end }).pipe(res);
+    return;
+  }
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': info.size,
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'no-store',
+  });
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
+  createReadStream(filePath).pipe(res);
+}
+
 async function serveStatic(req, res) {
   if (!existsSync(dist)) {
     json(res, 404, { error: '还没有构建前端：请先运行 npm run build，或使用 npm run dev 进行开发' });
@@ -279,6 +397,23 @@ const server = http.createServer(async (req, res) => {
       defaultOpenAIBaseURL: 'https://api.openai.com/v1',
       defaultAnthropicBaseURL: 'https://api.anthropic.com',
     });
+    return;
+  }
+  if (url.pathname === '/api/assets/import') {
+    if (req.method !== 'POST') {
+      json(res, 405, { error: '只支持 POST' });
+      return;
+    }
+    await handleAssetImport(req, res, url);
+    return;
+  }
+  if (url.pathname.startsWith('/api/assets/')) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      json(res, 405, { error: '不支持的方法' });
+      return;
+    }
+    const assetId = decodeURIComponent(url.pathname.slice('/api/assets/'.length));
+    await handleAssetGet(req, res, assetId);
     return;
   }
   if (url.pathname === '/api/llm') {

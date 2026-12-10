@@ -1,0 +1,1 @@
+export function resolveAssetPath(root: string, assetId: string): string | null;
