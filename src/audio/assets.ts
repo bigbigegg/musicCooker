@@ -1,4 +1,5 @@
 const bufferCache = new Map<string, Promise<ArrayBuffer>>();
+const decodedCache = new WeakMap<BaseAudioContext, Map<string, Promise<AudioBuffer>>>();
 let sharedCtx: AudioContext | null = null;
 
 export function assetUrl(assetId: string): string {
@@ -28,8 +29,19 @@ export async function fetchAssetArrayBuffer(assetId: string): Promise<ArrayBuffe
 }
 
 export async function decodeAsset(ctx: BaseAudioContext, assetId: string): Promise<AudioBuffer> {
-  const data = await fetchAssetArrayBuffer(assetId);
-  return ctx.decodeAudioData(data.slice(0));
+  let perContext = decodedCache.get(ctx);
+  if (!perContext) {
+    perContext = new Map();
+    decodedCache.set(ctx, perContext);
+  }
+  const cache = perContext;
+  const cached = cache.get(assetId);
+  if (cached) return cached;
+
+  const promise = fetchAssetArrayBuffer(assetId).then((data) => ctx.decodeAudioData(data.slice(0)));
+  cache.set(assetId, promise);
+  promise.catch(() => cache.delete(assetId));
+  return promise;
 }
 
 export function computePeaks(buffer: AudioBuffer, bucketCount = 600): Float32Array {
