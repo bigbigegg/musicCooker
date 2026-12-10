@@ -25,6 +25,12 @@ describe('sliceWaveform', () => {
     expect(Array.from(sliced)).toEqual([0.125, 0.25, 0.375, 0.5]);
   });
 
+  it('clamps windows that run past the end of the source', () => {
+    const source = peaks(8);
+    expect(Array.from(sliceWaveform(source, 3, 2, 4))).toEqual([0.875, 1]);
+    expect(Array.from(sliceWaveform(source, 6, 1, 4))).toEqual([1]);
+  });
+
   it('returns empty input unchanged', () => {
     const source = new Float32Array(0);
     expect(sliceWaveform(source, 1, 2, 4)).toBe(source);
