@@ -130,9 +130,14 @@ export default function TopBar({ isPlaying, onTogglePlay }: Props) {
   const handleAudioImport = async (file: File | null) => {
     if (!file) return;
     setMenuOpen(false);
+    const projectId = store.state.project.id;
     try {
       store.toast('正在导入音频…', 'info');
       const { assetId, duration } = await uploadAudioFile(file);
+      if (store.state.project.id !== projectId) {
+        store.toast('工程已切换，本次音频导入已取消', 'info');
+        return;
+      }
       const { track, clip } = buildImportedAudioTrack(
         file.name,
         assetId,
