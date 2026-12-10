@@ -1,0 +1,22 @@
+docs/superpowers/specs/2026-12-10-musiccooker-acestep-design.md
+  s_d74986898b7205::t_cf155248f173b1 79-81,84-89,91,93,118-121,124-125,127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "20d122d731c9333b13be92afaaf5bd1407ef94ba",
+  "prompts": {},
+  "sessions": {
+    "s_d74986898b7205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f53bf0d-fc59-4eb7-b144-622d28bbfbb0",
+        "model": "antchat/DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "bigbigegg <bigbigegg@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_cf155248f173b1": 9
+  }
+}
