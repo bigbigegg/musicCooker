@@ -4,6 +4,7 @@ import {
   INSTRUMENTS,
   INSTRUMENT_ORDER,
   projectBeats,
+  totalBeats,
   type Clip,
   type InstrumentId,
   type Track,
@@ -11,6 +12,8 @@ import {
 import { store, useStore } from '../state/store';
 import { playbackEngine } from '../audio/engine';
 import TrackHeader from './TrackHeader';
+import AudioTrackHeader from './AudioTrackHeader';
+import AudioClipView from './AudioClipView';
 import { addEmptyClip, addTrack, setChordAtBar, updateClip } from '../lib/edits';
 import { createTrack } from '../lib/project';
 import { parseChord } from '../lib/theory';
@@ -233,7 +236,7 @@ function Lane({ track, bpb, zoom }: { track: Track; bpb: number; zoom: number })
 export default function Arrangement() {
   const { project, ui } = useStore();
   const bpb = beatsPerBar(project.timeSignature);
-  const beats = projectBeats(project);
+  const beats = Math.max(projectBeats(project), totalBeats(project));
   const contentWidth = Math.max(560, beats * ui.zoom + 96);
   const scrollRef = useRef<HTMLDivElement>(null);
   const rulerRef = useRef<HTMLDivElement>(null);
@@ -337,6 +340,13 @@ export default function Arrangement() {
             </div>
             {project.tracks.map((track) => (
               <TrackHeader key={track.id} track={track} selected={ui.selectedTrackId === track.id} />
+            ))}
+            {project.audioTracks.map((track) => (
+              <AudioTrackHeader
+                key={track.id}
+                track={track}
+                selected={ui.selectedTrackId === track.id}
+              />
             ))}
             <div className="add-track">
               <select
@@ -456,8 +466,28 @@ export default function Arrangement() {
                 <Lane key={track.id} track={track} bpb={bpb} zoom={ui.zoom} />
               ))}
 
+              {project.audioTracks.map((track) => (
+                <div
+                  key={track.id}
+                  className={`lane audio-lane ${ui.selectedTrackId === track.id ? 'is-track-selected' : ''}`}
+                  onPointerDown={() => store.select(track.id, null, false)}
+                  style={{ backgroundSize: `${bpb * ui.zoom}px 100%, ${ui.zoom}px 100%` }}
+                >
+                  {track.clips.map((clip) => (
+                    <AudioClipView
+                      key={clip.id}
+                      track={track}
+                      clip={clip}
+                      selected={ui.selectedClipId === clip.id}
+                      zoom={ui.zoom}
+                      maxBeats={beats}
+                    />
+                  ))}
+                </div>
+              ))}
+
               <div className="timeline-add-spacer">
-                {project.tracks.length === 0 ? (
+                {project.tracks.length === 0 && project.audioTracks.length === 0 ? (
                   <button className="empty-cta" onClick={() => store.setUi({ aiOpen: true })}>
                     <Plus size={14} /> 还没有音轨 —— 左侧添加，或让 AI 帮你编一首
                   </button>

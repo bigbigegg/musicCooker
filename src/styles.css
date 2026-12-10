@@ -3367,3 +3367,35 @@ button:disabled {
     display: none;
   }
 }
+
+.audio-track-head .audio-kind {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.audio-track-head .pan-label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.audio-clip .clip-top {
+  position: relative;
+  z-index: 1;
+}
+
+.audio-clip .audio-waveform {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  width: 100%;
+  height: calc(100% - 20px);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.audio-lane {
+  min-height: 48px;
+}

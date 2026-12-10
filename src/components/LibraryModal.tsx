@@ -112,7 +112,9 @@ function ProjectPreview({ project }: { project: Project }) {
           );
         })}
       </svg>
-      {project.tracks.length === 0 && <span className="preview-empty">空白作品</span>}
+      {project.tracks.length + project.audioTracks.length === 0 && (
+        <span className="preview-empty">空白作品</span>
+      )}
     </div>
   );
 }
@@ -191,7 +193,7 @@ function ProjectCard({
             {record.project.keyRoot} {record.project.keyMode === 'major' ? '大调' : '小调'}
           </span>
           <span>{record.project.bars} 小节</span>
-          <span>{record.project.tracks.length} 轨</span>
+          <span>{record.project.tracks.length + record.project.audioTracks.length} 轨</span>
         </div>
         <div className="project-foot">
           <span className="project-time">{relativeTime(record.updatedAt)}更新</span>
@@ -259,7 +261,7 @@ function SnapshotRow({
         </div>
         <div className="snapshot-meta">
           {snapshot.project.bpm} BPM · {snapshot.project.bars} 小节 · {noteCount(snapshot.project)} 个音符 ·{' '}
-          {snapshot.project.tracks.length} 轨
+          {snapshot.project.tracks.length + snapshot.project.audioTracks.length} 轨
         </div>
       </div>
       <button className="snapshot-restore" onClick={onRestore}>
