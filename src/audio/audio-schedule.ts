@@ -55,6 +55,20 @@ export function planAudioClip(
   };
 }
 
+/** 将计划截断到 `maxOutputSeconds` 输出窗口内，用于循环边界避免跨轮重叠。 */
+export function limitAudioPlan(plan: AudioClipPlan, maxOutputSeconds: number): AudioClipPlan | null {
+  if (!Number.isFinite(maxOutputSeconds)) return plan;
+  if (plan.when >= maxOutputSeconds) return null;
+  const remaining = maxOutputSeconds - plan.when;
+  const outputSeconds = Math.min(plan.outputSeconds, remaining);
+  if (outputSeconds <= 0.01) return null;
+  const duration = Math.min(plan.duration, outputSeconds * plan.playbackRate);
+  if (duration <= 0.01) return null;
+  const fadeIn = Math.max(0, Math.min(plan.fadeIn, outputSeconds));
+  const fadeOut = Math.max(0, Math.min(plan.fadeOut, outputSeconds - fadeIn));
+  return { ...plan, outputSeconds, duration, fadeIn, fadeOut };
+}
+
 export function adjustAudioPlan(plan: AudioClipPlan, lateSeconds: number): AudioClipPlan | null {
   if (lateSeconds <= 0) return plan;
   if (lateSeconds >= plan.outputSeconds) return null;

@@ -6,7 +6,7 @@
 
 import { beatsPerBar, INSTRUMENTS, totalBeats, type InstrumentId, type Project } from '../types';
 import { flattenNotes, type FlatNote } from '../lib/project';
-import { adjustAudioPlan, audioSignature, connectAudioPlan, planAudioClip } from './audio-schedule';
+import { adjustAudioPlan, audioSignature, connectAudioPlan, limitAudioPlan, planAudioClip } from './audio-schedule';
 import { decodeAsset } from './assets';
 import {
   createMasterChain,
@@ -239,7 +239,10 @@ export class PlaybackEngine {
     this.clearTimer();
     this.timer = window.setInterval(() => this.tick(), 25);
     this.tick();
-    this.scheduleAudio(startAt);
+    const audioLimit = this.loop
+      ? Math.max(0, ((this.loop.end - startAt) * 60) / project.bpm)
+      : Infinity;
+    this.scheduleAudio(startAt, this.startedAt, audioLimit);
   }
 
   private restartAt(position: number): void {
@@ -359,9 +362,15 @@ export class PlaybackEngine {
         const loopEnd = this.loop.end;
         if (this.cursorBeat >= loopEnd - 1e-5) {
           const overshoot = this.cursorBeat - loopEnd;
+          const loopStartTime = this.cursorTime - overshoot / this.bps;
           this.cursorBeat = loopStart + overshoot;
           this.noteIndex = lowerBound(this.notes, loopStart);
           this.nextClick = Math.ceil(this.cursorBeat - 1e-6);
+          this.scheduleAudio(
+            loopStart,
+            loopStartTime,
+            ((loopEnd - loopStart) * 60) / this.project.bpm,
+          );
         }
       } else if (this.cursorBeat > end) {
         this.finish();
@@ -370,11 +379,14 @@ export class PlaybackEngine {
     }
   }
 
-  private scheduleAudio(startBeat: number): void {
+  private scheduleAudio(
+    startBeat: number,
+    startedAt = this.startedAt,
+    maxOutputSeconds = Infinity,
+  ): void {
     if (!this.ctx || !this.project) return;
     const ctx = this.ctx;
     const session = this.session;
-    const startedAt = this.startedAt;
     const bpm = this.project.bpm;
 
     for (const track of this.project.audioTracks ?? []) {
@@ -382,14 +394,15 @@ export class PlaybackEngine {
       if (!bus) continue;
       for (const clip of track.clips) {
         const base = planAudioClip(clip, bpm, startBeat);
-        if (!base) continue;
+        const limited = base ? limitAudioPlan(base, maxOutputSeconds) : null;
+        if (!limited) continue;
         void decodeAsset(ctx, clip.assetId)
           .then((buffer) => {
             if (!this.playing || this.session !== session || this.ctx !== ctx) return;
-            const target = startedAt + base.when;
+            const target = startedAt + limited.when;
             const now = ctx.currentTime + 0.02;
             const startAt = Math.max(target, now);
-            const plan = adjustAudioPlan(base, startAt - target);
+            const plan = adjustAudioPlan(limited, startAt - target);
             if (!plan) return;
             const source = connectAudioPlan(ctx, bus.input, buffer, plan, startAt);
             this.audioSources.push(source);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adjustAudioPlan, audioSignature, planAudioClip } from '../src/audio/audio-schedule';
+import { adjustAudioPlan, audioSignature, limitAudioPlan, planAudioClip } from '../src/audio/audio-schedule';
 import { computePeaks } from '../src/audio/assets';
 import { emptyProject } from '../src/lib/project';
 import type { AudioClip } from '../src/types';
@@ -59,6 +59,47 @@ describe('audio clip scheduling', () => {
     expect(adjusted?.duration).toBe(3);
     expect(adjusted?.outputSeconds).toBe(3);
     expect(adjustAudioPlan(base, 9)).toBeNull();
+  });
+
+  it('leaves a plan untouched when no output window is set', () => {
+    const plan = planAudioClip(clip(), 120, 0)!;
+    expect(limitAudioPlan(plan, Infinity)).toBe(plan);
+  });
+
+  it('drops clips that start at or after the output window', () => {
+    const plan = planAudioClip(clip({ startBeat: 2 }), 120, 0)!;
+    expect(plan.when).toBe(1);
+    expect(limitAudioPlan(plan, 1)).toBeNull();
+    expect(limitAudioPlan(plan, 0.5)).toBeNull();
+  });
+
+  it('truncates output, duration, and fades to the remaining window', () => {
+    const plan = planAudioClip(clip({ fadeIn: 2, fadeOut: 2 }), 120, 0)!;
+    const limited = limitAudioPlan(plan, 3)!;
+    expect(limited.when).toBe(0);
+    expect(limited.offset).toBe(0);
+    expect(limited.outputSeconds).toBe(3);
+    expect(limited.duration).toBe(3);
+    expect(limited.fadeIn).toBe(2);
+    expect(limited.fadeOut).toBe(1);
+  });
+
+  it('scales the truncated source duration by playback rate', () => {
+    const plan = planAudioClip(clip({ lengthBeats: 4, sourceBpm: 60 }), 120, 0)!;
+    expect(plan.playbackRate).toBe(2);
+    expect(plan.outputSeconds).toBe(2);
+    expect(plan.duration).toBe(4);
+    const limited = limitAudioPlan(plan, 1.5)!;
+    expect(limited.outputSeconds).toBe(1.5);
+    expect(limited.duration).toBe(3);
+  });
+
+  it('clamps a mid-window clip against the time it starts within the window', () => {
+    const plan = planAudioClip(clip({ startBeat: 2 }), 120, 0)!;
+    const limited = limitAudioPlan(plan, 3)!;
+    expect(limited.when).toBe(1);
+    expect(limited.outputSeconds).toBe(2);
+    expect(limited.duration).toBe(2);
   });
 
   it('changes the audio signature when gain changes', () => {
